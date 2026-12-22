@@ -6,51 +6,57 @@ namespace WinCustomizer
 {
     public partial class App : Application
     {
-        private TaskbarIcon? _trayIcon;
-        private Mutex? _mutex;
-        private MainWindow? _mainWindow;
+        private TaskbarIcon? _trayIcon;     // icono de la bandeja del sistema
+        private Mutex? _mutex;              // candado para evitar abrir la app dos veces
+        private MainWindow? _mainWindow;    // ventana principal
 
+        // Se ejecuta al arrancar la app ("main")
         protected override void OnStartup(StartupEventArgs e)
         {
-            // Evitar diplucados
+            // Crea un candado con nombre; si ya existe, es que la app ya está abierta
             _mutex = new Mutex(true, "WinCustomizer", out bool isNew);
             if (!isNew)
             {
-                Shutdown();
+                Shutdown();   // cierre de la segunda copia
                 return;
             }
 
             base.OnStartup(e);
 
+            // Creamos la ventana, pero todavía no la mostramos
             _mainWindow = new MainWindow();
 
-            // icono bandeja
+            // Cargamos el icono desde los recursos incrustados en el programa
             var iconStream = GetResourceStream(
                 new Uri("pack://application:,,,/Resources/app.ico")).Stream;
 
+            // icono de la bandeja
             _trayIcon = new TaskbarIcon
             {
                 Icon = new System.Drawing.Icon(iconStream),
-                ToolTipText = "WinCustomizer",
-                ContextMenu = BuildMenu()
+                ToolTipText = "WinCustomizer",   // texto al pasar el ratón
+                ContextMenu = BuildMenu()        // menú del clic derecho
             };
+
+            // Doble clic en el icono: abrir la ventana
             _trayIcon.TrayMouseDoubleClick += (_, _) => ShowMainWindow();
 
-            // Si arranca con windows (--silent), no se muestra la ventana
+            // Si Windows arranca con --silent, no muestra la ventana
             bool silent = e.Args.Contains("--silent");
             if (!silent)
                 ShowMainWindow();
-
         }
 
+        // Crea el menú del clic derecho del icono
         private ContextMenu BuildMenu()
         {
             var menu = new ContextMenu();
+
             var open = new MenuItem { Header = "Abrir" };
             open.Click += (_, _) => ShowMainWindow();
 
             var exit = new MenuItem { Header = "Salir" };
-            exit.Click += (_, _) => Shutdown();
+            exit.Click += (_, _) => ExitApp();
 
             menu.Items.Add(open);
             menu.Items.Add(new Separator());
@@ -58,18 +64,20 @@ namespace WinCustomizer
             return menu;
         }
 
+        // Muestra la ventana y la trae al frente
         private void ShowMainWindow()
         {
-            _mainWindow!.Show();
-            _mainWindow.WindowState = WindowState.Normal;
-            _mainWindow.Activate();
+            _mainWindow!.Show();                         // mostrarla si estaba oculta
+            _mainWindow.WindowState = WindowState.Normal; // restaurarla si estaba minimizada
+            _mainWindow.Activate();                      // ponerla delante
         }
 
+        // Cierra la app por completo
         public void ExitApp()
         {
-            _trayIcon?.Dispose();
-            _mutex?.ReleaseMutex();
-            Shutdown();
+            _trayIcon?.Dispose();       // elimina el icono de la bandeja
+            _mutex?.ReleaseMutex();     // libera el candado
+            Shutdown();                 // termina el programa
         }
     }
 }

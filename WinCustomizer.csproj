@@ -9,13 +9,15 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <None Remove="Resources\app.ico" />
+  </ItemGroup>
+
+  <ItemGroup>
     <PackageReference Include="Hardcodet.NotifyIcon.Wpf" Version="2.0.1" />
   </ItemGroup>
 
   <ItemGroup>
-    <Resource Include="Resources\app.ico">
-      <LogicalName>Resources/app.ico</LogicalName>
-    </Resource>
+    <Resource Include="Resources\app.ico" />
   </ItemGroup>
 
 </Project>
